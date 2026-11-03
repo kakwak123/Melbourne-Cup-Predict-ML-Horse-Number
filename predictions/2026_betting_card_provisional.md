@@ -3,6 +3,8 @@
 Race: Tuesday 3 November 2026, Flemington, 3:00pm AEDT. Barrier draw: Saturday 31 October.
 Prices: Ladbrokes all-in win odds from the likely-field page; they will move.
 
+> **Superseded on race day.** See [`2026_betting_card_final.md`](2026_betting_card_final.md) for the final 23-runner card (Asterix scratched; Stinger Glass and Saint George never made the field; prices compressed).
+
 ## What the evidence supports (and doesn't)
 
 - 6 Cups of Betfair prices (2020-2025), verified results, leave-one-year-out scoring.
