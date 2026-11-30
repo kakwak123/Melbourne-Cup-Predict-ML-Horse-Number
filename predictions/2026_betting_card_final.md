@@ -18,6 +18,14 @@ The strategies are unchanged. `src/strategies.py` addresses runners purely by ma
 (`long_ranks = range(7, 17)`, i.e. 1-indexed ranks 8-17), so the only work was re-ranking the
 live board and re-applying the rules.
 
+*Correction (2026-12-01): "the strategies are unchanged" means unchanged from the provisional
+card, not that they come from `src/strategies.py`. Card A is that file's "longshot spread $10 x
+ranks 8-17", but Card B (selected below) is not in `src/strategies.py`: its file's "mixed" strategy
+is $40 win / $30 place 4-6 / $30 trifecta on ranks 2-6, not $60 / $24 / $16 on ranks 6-10. Card B's
+-36% / -44% backtest was re-run with `settle()` and reproduces ($179 / $0 / $147 / $29 / $0 / $30
+at exchange prices). On 2026 itself Card B returned about $43.78 (exchange) / $35.73 (bookmaker)
+from the Juja Kibo place bet; see `docs/2026_counterfactual.md`, which now replays both cards.*
+
 ## What the evidence supports (and doesn't)
 
 - 6 Cups of Betfair prices (2020-2025), verified results, leave-one-year-out scoring.
@@ -126,6 +134,9 @@ real tote results. Treat it as a lottery ticket.
    this late is not replaced.
 3. Watch Goodie Two Shoes ($23, rank 11) — one tick outside the win spread. If it firms past any
    of the three $21 horses it comes in and the drifter goes out.
+   *Correction (2026-12-01): rank 11 is already inside the win spread (ranks 8-17, Leg 1 above).
+   It is one place outside Leg 3's trifecta box (ranks 6-10); firming past a $21 horse would move
+   it into the box, not into the win spread.*
 4. Hopewell Rock's plunge is not a reason to back it. It is the reason the mid-market prices you
    are taking got slightly better.
 5. The $100 is the whole budget. No top-ups, no chasing after the race.

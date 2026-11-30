@@ -345,6 +345,19 @@ def build_report(frame: pd.DataFrame, results: List[Dict]) -> str:
                           key=lambda kv: (kv[1]["median"], kv[1]["hit_rate"], kv[1]["mean"]))
     sig = book["significance"]
     series = book["matrix"].loc[sig["label"]]      # the headline candidate, not a loop leftover
+    target = next(sh for sh in all_shapes() if sh.label() == sig["label"])
+    if target.kind == "win" and target.staking == "dutch":
+        staking_note = "staked so every one of them returns the same amount"
+    elif target.staking == "dutch":
+        staking_note = ("staked in proportion to 1/(win price), which does NOT equalise "
+                        "place returns")
+    else:
+        staking_note = "with equal stakes"
+    pre_note = ("significant at the 5% level" if sig["p_pre_specified"] < 0.05
+                else "suggestive, short of significant" if sig["p_pre_specified"] < 0.10
+                else "not significant")
+    corr_note = ("It survives that correction." if sig["p_corrected"] < 0.05
+                 else "It does not survive that correction.")
     rows = []
     for name, s_ in book["selectors"].items():
         row = book["matrix"].loc[s_["pick_2027"]]
@@ -367,8 +380,8 @@ def build_report(frame: pd.DataFrame, results: List[Dict]) -> str:
         "## What to actually do in 2027",
         "",
         f"The strongest candidate in the study is **{sig['label']}** at bookmaker prices: back "
-        f"the {sig['width']} horses the market ranks {sig['lo']}th to {sig['hi']}th, staked so "
-        f"every one of them returns the same amount. Over 12 Cups it averaged "
+        f"the {sig['width']} horses the market ranks {sig['lo']}th to {sig['hi']}th, "
+        f"{staking_note}. Over 12 Cups it averaged "
         f"**${sig['observed']:.2f}** per $100, with a median of **${series.median():.2f}**, and "
         f"paid more than the stake in **{int((series > STAKE).sum())} of 12**.",
         "",
@@ -378,10 +391,12 @@ def build_report(frame: pd.DataFrame, results: List[Dict]) -> str:
         f"market's own probabilities - a shape like this returns **${sig['null_mean']:.2f}**. "
         "That is the bookmaker margin, which is the sanity check that the null is built right.",
         f"- Had this shape been named in advance, its record would carry "
-        f"**p = {sig['p_pre_specified']:.3f}**: suggestive, short of significant.",
+        f"**p = {sig['p_pre_specified']:.3f}**: {pre_note}.",
         f"- It was not named in advance. It is the best of {len(book['matrix'])} shapes searched. "
-        f"Against the best the null throws up among {sig['family_size']} similar shapes, "
-        f"**p = {sig['p_corrected']:.3f}**. It does not survive that correction.",
+        f"The correction compares it only with the best the null throws up among "
+        f"{sig['family_size']} similar shapes (same kind and staking, width within 2), not all "
+        f"{len(book['matrix'])}, so it is a lenient correction: "
+        f"**p = {sig['p_corrected']:.3f}**. {corr_note}",
         "",
         "### The verdict",
         "",

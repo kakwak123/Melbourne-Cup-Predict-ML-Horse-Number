@@ -177,7 +177,7 @@ The strongest candidate in the study is **win ranks 4-11 (8 horses, dutch)** at 
 
 - Against a market-calibrated null - prices fair, finishing order redrawn from the market's own probabilities - a shape like this returns **$87.99**. That is the bookmaker margin, which is the sanity check that the null is built right.
 - Had this shape been named in advance, its record would carry **p = 0.091**: suggestive, short of significant.
-- It was not named in advance. It is the best of 1917 shapes searched. Against the best the null throws up among 85 similar shapes, **p = 0.899**. It does not survive that correction.
+- It was not named in advance. It is the best of 1917 shapes searched. The correction compares it only with the best the null throws up among 85 similar shapes (same kind and staking, width within 2), not all 1917, so it is a lenient correction: **p = 0.899**. It does not survive that correction.
 
 ### The verdict
 

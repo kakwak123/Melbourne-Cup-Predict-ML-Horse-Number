@@ -25,11 +25,15 @@ The trifecta spanned market ranks 2, 15 and 6. In the six backtested Cups the wi
 Read the second clause carefully before treating any survivor as a strategy.
 
 - Survivors were chosen *because* they won in 2026, so their 2026 leg is in-sample by construction and any 7-Cup ROI quoting it is inflated.
-- 663 shapes were scored against six Cups. Under pure noise, dozens clear 0% by chance; a positive ROI here is a multiple-comparisons artefact, not evidence.
+- 663 shapes were searched on 2026, and only the ones that beat $100 there (152 exchange, 105 bookmaker) were re-scored against the six earlier Cups. Re-scoring that many shapes, some clear 0% by chance; a positive ROI here is a multiple-comparisons artefact, not evidence.
 - Most survivors are wide place spreads. `_prices()` normalises place probabilities to sum to exactly 3, so a broad place spread is near-fair by construction and lands within a few percent of break-even either way. That is arithmetic, not an edge.
 - The exchange scenario applies only a 2% margin. Real betting happens at the bookmaker column, where survivors drop from 93 to 14.
 
-Nothing here is an edge, and the repo's standing conclusion is unchanged. The one firm new fact is negative and out-of-sample: the strategy the repo actually recommends returned **$0** on the first Cup it had never seen.
+Nothing here is an edge, and the repo's standing conclusion is unchanged.
+
+The out-of-sample fact: the card selected on race day (Card B in `predictions/2026_betting_card_final.md`) returned **$43.78** (exchange) / **$35.73** (bookmaker) on $100, a loss on the first Cup it had never seen. The alternative Card A (ten $10 win bets on ranks 8-17) returned $0.00 (exchange) / $0.00 (bookmaker).
+
+_Corrected 2026-12-01: an earlier version of this report said "the strategy the repo actually recommends returned **$0**". That was hardcoded prose. $0 is what Card A (the provisional card's pick, the same bets as the longshot spread) returned; the selected Card B was never replayed and is not one of the six strategies in `src/strategies.py`. It also said 663 shapes were scored against six Cups; only the shapes that beat $100 in 2026 were._
 
 ## The six published strategies, scored on 2026
 
@@ -54,6 +58,24 @@ Nothing here is an edge, and the repo's standing conclusion is unchanged. The on
 | trifecta box ranks 1-5                           | 100.0  | 0.0      |
 | trifecta box ranks 4-9                           | 100.0  | 0.0      |
 | mixed: $40 longshots, $30 place 4-6, $30 tri 2-6 | 100.0  | 44.66    |
+
+## The race-day cards, scored on 2026
+
+The two $100 cards in `predictions/2026_betting_card_final.md`, as rank rules. Card B was the one selected. Its place leg is an estimate (place prices are derived, see Provenance).
+
+### exchange
+
+| card                                                                                 | staked | returned |
+|--------------------------------------------------------------------------------------|--------|----------|
+| Card A (alternative): $10 win x ranks 8-17                                           | 100.0  | 0.0      |
+| Card B (selected): $6 win x ranks 8-17, $8 place x ranks 4-6, $16 tri box ranks 6-10 | 100.0  | 43.78    |
+
+### bookmaker
+
+| card                                                                                 | staked | returned |
+|--------------------------------------------------------------------------------------|--------|----------|
+| Card A (alternative): $10 win x ranks 8-17                                           | 100.0  | 0.0      |
+| Card B (selected): $6 win x ranks 8-17, $8 place x ranks 4-6, $16 tri box ranks 6-10 | 100.0  | 35.73    |
 
 ## Sweep: every rank band, $100 staked, 2026 only
 
