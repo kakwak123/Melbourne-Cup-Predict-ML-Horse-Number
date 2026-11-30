@@ -1,4 +1,8 @@
-"""
+"""LEGACY / PARTLY FAKE DATA: do not use for training or evaluation (see README).
+
+Age, wins, places, recent race times and track condition (and weight when missing) are
+filled with np.random, so any pattern in those columns is noise. Real results are in data/verified/.
+
 Parse and convert all Melbourne Cup CSV files from data/raw/ to training format.
 
 Handles multiple CSV formats from different years.

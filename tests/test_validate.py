@@ -46,6 +46,30 @@ def test_bad_barrier_weight_and_duplicates():
     assert "barrier" in problems and "weight" in problems and "duplicate horse_number" in problems
 
 
+def test_duplicate_barrier_is_invalid():
+    df = make_race()
+    df.loc[df.horse_number == 24, "barrier"] = 10   # two runners in barrier 10, none in 24
+    assert any("duplicate barrier" in p for p in validate_race(df))
+
+
+def test_verified_files_have_unique_barriers():
+    import glob
+    paths = sorted(glob.glob("data/verified/melbourne_cup_*.csv"))
+    assert paths
+    for path in paths:
+        assert not pd.read_csv(path)["barrier"].duplicated().any(), path
+
+
+def test_compare_flags_nan_on_one_side():
+    verified = make_race(3)
+    existing = verified.copy()
+    existing["barrier"] = existing["barrier"].astype(float)
+    existing.loc[0, "barrier"] = float("nan")
+    diff = compare_to_verified(existing, verified)
+    assert list(diff["field"]) == ["barrier"]
+    assert int(diff["horse_number"].iloc[0]) == 1
+
+
 def test_more_than_24_runners_is_invalid():
     assert any("more than 24" in p for p in validate_race(make_race(25)))
 

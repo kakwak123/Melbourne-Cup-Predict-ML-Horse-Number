@@ -43,6 +43,7 @@ Backtest: returned $179 / $0 / $147 / $29 / $0 / $30 over the six Cups. Paid som
 2. Drop scratched horses and put their stake on the next rank down (a scratching after the draw isn't replaced).
 3. Place bets before 3:00pm AEDT. No top-ups after the race: the $100 is the whole budget.
 4. A frozen model prediction (`freeze-2026-cup` tag) will be added after the draw; it uses market-only probabilities, so it will agree with the price ranking above.
+   *Correction (2026-11-30): this was never done. No `predictions/2026_melbourne_cup.csv` was committed and no `freeze-2026-cup` tag exists.*
 
 ## Card C: the $1,000 shot (all or nothing)
 

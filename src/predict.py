@@ -98,14 +98,9 @@ class PredictionEngine:
             # Ensure probabilities stay in valid range [0, 1]
             top3_probs = np.clip(top3_probs, 0.01, 0.99)
             
-            # Subtle renormalization - keep it close to original
-            original_sum = top3_probs.sum()
-            if original_sum > 0:
-                # Only adjust slightly (max 5% change)
-                target_sum = len(top3_probs) * top3_probs.mean()  # Maintain average
-                adjustment_factor = min(1.05, max(0.95, target_sum / original_sum))
-                top3_probs = top3_probs * adjustment_factor
-        
+            # No renormalisation is done. (A former "subtle renormalization" step set
+            # target_sum = len * mean, which always equals the sum, so it never changed anything.)
+
         # Create results DataFrame
         results = pd.DataFrame({
             'horse_number': input_data['horse_number'].values,

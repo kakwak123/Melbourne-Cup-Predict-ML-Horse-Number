@@ -1,4 +1,8 @@
-"""
+"""LEGACY / PARTLY FAKE DATA: do not use for training or evaluation (see README).
+
+Age, wins, places and recent race times are filled with np.random, so any pattern in those
+columns is noise.
+
 Parse 2025 Melbourne Cup lineup data and convert to standard format.
 """
 
