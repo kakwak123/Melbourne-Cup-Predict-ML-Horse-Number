@@ -1,4 +1,5 @@
-"""Replay the 2026 Melbourne Cup against the repo's strategies, then sweep for shapes that paid.
+"""Replay the 2026 Melbourne Cup against the repo's strategies and the race-day cards, then sweep
+for shapes that paid.
 
 2026 is the first Cup this repo has scored out-of-sample: every ROI in docs/strategy_report.md was
 produced by shapes chosen after looking at 2020-2025. This script keeps that distinction visible.
@@ -32,6 +33,20 @@ RACEDAY = "data/raceday/melbourne_cup_2026_raceday.csv"
 REPORT = "docs/2026_counterfactual.md"
 YEAR = 2026
 STAKE = 100.0
+
+# The two $100 cards in predictions/2026_betting_card_final.md, as rank rules (0-based ranks, as
+# settle() indexes them). Card B is the card that was selected on race day. It is NOT one of the
+# six strategies in src/strategies.py: its mix is $60 win / $24 place / $16 trifecta box on ranks
+# 6-10, not the "$40 longshots, $30 place 4-6, $30 tri 2-6" mixed strategy.
+CARD_A = "Card A (alternative): $10 win x ranks 8-17"
+CARD_B = "Card B (selected): $6 win x ranks 8-17, $8 place x ranks 4-6, $16 tri box ranks 6-10"
+RACEDAY_CARDS: Dict[str, List[Bet]] = {
+    CARD_A: [("win", (i,), 10.0) for i in range(7, 17)],
+    CARD_B: [("win", (i,), 6.0) for i in range(7, 17)]
+            + [("place", (i,), 8.0) for i in (3, 4, 5)]
+            + [("tri", tuple(range(5, 10)), 16.0)],
+}
+SELECTED_CARD = CARD_B
 
 # A bet shape is a kind plus an inclusive 1-based market-rank band, so the same idea can be
 # re-materialised against a different year's field size.
@@ -131,6 +146,17 @@ def replay_named(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows).round(2)
 
 
+def replay_cards(frame: pd.DataFrame) -> pd.DataFrame:
+    """The race-day cards from predictions/2026_betting_card_final.md, scored against 2026."""
+    rows = []
+    for scenario in SCENARIOS:
+        for name, bets in RACEDAY_CARDS.items():
+            staked, returned = score(bets, frame, scenario)
+            rows.append({"scenario": scenario, "card": name,
+                         "staked": staked, "returned": returned})
+    return pd.DataFrame(rows).round(2)
+
+
 def run_sweep(frame: pd.DataFrame, scenario: str) -> pd.DataFrame:
     rows = []
     for shape in sweep_shapes(len(frame)):
@@ -173,7 +199,7 @@ def survival(shapes: List[Shape], scenario: str) -> pd.DataFrame:
 def verdict_lines(frame: pd.DataFrame) -> List[str]:
     """The two answers, computed rather than asserted: did anything published pay, and does
     anything the sweep found survive contact with the other six Cups?"""
-    out, held_count = [], {}
+    out, held_count, won_count, swept = [], {}, {}, 0
     for scenario in SCENARIOS:
         named = replay_named(frame)
         named = named[named["scenario"] == scenario]
@@ -197,6 +223,8 @@ def verdict_lines(frame: pd.DataFrame) -> List[str]:
         else:
             held = pd.DataFrame()
         held_count[scenario] = len(held)
+        won_count[scenario] = len(won)
+        swept = len(sw)
 
         out += [
             f"**{scenario}.** Of the six published strategies, "
@@ -215,8 +243,10 @@ def verdict_lines(frame: pd.DataFrame) -> List[str]:
         "",
         "- Survivors were chosen *because* they won in 2026, so their 2026 leg is in-sample by "
         "construction and any 7-Cup ROI quoting it is inflated.",
-        "- 663 shapes were scored against six Cups. Under pure noise, dozens clear 0% by chance; "
-        "a positive ROI here is a multiple-comparisons artefact, not evidence.",
+        f"- {swept} shapes were searched on 2026, and only the ones that beat $100 there "
+        f"({won_count.get('exchange', 0)} exchange, {won_count.get('bookmaker', 0)} bookmaker) "
+        "were re-scored against the six earlier Cups. Re-scoring that many shapes, some clear 0% "
+        "by chance; a positive ROI here is a multiple-comparisons artefact, not evidence.",
         "- Most survivors are wide place spreads. `_prices()` normalises place probabilities to "
         "sum to exactly 3, so a broad place spread is near-fair by construction and lands within "
         "a few percent of break-even either way. That is arithmetic, not an edge.",
@@ -224,11 +254,35 @@ def verdict_lines(frame: pd.DataFrame) -> List[str]:
         f"column, where survivors drop from {held_count.get('exchange', 0)} to "
         f"{held_count.get('bookmaker', 0)}.",
         "",
-        "Nothing here is an edge, and the repo's standing conclusion is unchanged. The one firm "
-        "new fact is negative and out-of-sample: the strategy the repo actually recommends "
-        "returned **$0** on the first Cup it had never seen.",
+        "Nothing here is an edge, and the repo's standing conclusion is unchanged.",
+        "",
+        *selected_card_lines(frame),
     ]
     return out
+
+
+def selected_card_lines(frame: pd.DataFrame) -> List[str]:
+    """What the race-day card actually returned, computed from the replay rather than asserted."""
+    cards = replay_cards(frame)
+    sel = cards[cards["card"] == SELECTED_CARD].set_index("scenario")
+    alt = cards[cards["card"] == CARD_A].set_index("scenario")
+    lost = bool((sel["returned"] < sel["staked"]).all())
+    paid = " / ".join(f"**${sel.loc[s, 'returned']:.2f}** ({s})" for s in SCENARIOS)
+    alt_paid = " / ".join(f"${alt.loc[s, 'returned']:.2f} ({s})" for s in SCENARIOS)
+    return [
+        f"The out-of-sample fact: the card selected on race day (Card B in "
+        f"`predictions/2026_betting_card_final.md`) returned {paid} on $100, "
+        + ("a loss on the first Cup it had never seen. "
+           if lost else "beating its stake in at least one scenario. ")
+        + f"The alternative Card A (ten $10 win bets on ranks 8-17) returned {alt_paid}.",
+        "",
+        "_Corrected 2026-12-01: an earlier version of this report said \"the strategy the repo "
+        "actually recommends returned **$0**\". That was hardcoded prose. $0 is what Card A (the "
+        "provisional card's pick, the same bets as the longshot spread) returned; the selected "
+        "Card B was never replayed and is not one of "
+        "the six strategies in `src/strategies.py`. It also said 663 shapes were scored against "
+        "six Cups; only the shapes that beat $100 in 2026 were._",
+    ]
 
 
 def build_report(frame: pd.DataFrame) -> str:
@@ -277,6 +331,19 @@ def build_report(frame: pd.DataFrame) -> str:
     named = replay_named(frame)
     for scenario in SCENARIOS:
         sub = named[named["scenario"] == scenario].drop(columns="scenario")
+        parts += [f"### {scenario}", "", md_table(sub), ""]
+
+    parts += [
+        "## The race-day cards, scored on 2026",
+        "",
+        "The two $100 cards in `predictions/2026_betting_card_final.md`, as rank rules. Card B "
+        "was the one selected. Its place leg is an estimate (place prices are derived, see "
+        "Provenance).",
+        "",
+    ]
+    cards = replay_cards(frame)
+    for scenario in SCENARIOS:
+        sub = cards[cards["scenario"] == scenario].drop(columns="scenario")
         parts += [f"### {scenario}", "", md_table(sub), ""]
 
     parts += ["## Sweep: every rank band, $100 staked, 2026 only", ""]

@@ -6,8 +6,14 @@ archive 404s outside that window, so the sample was extended a different way.
 
 Sources, in precedence order per year:
   bsp   data/market/cup_bsp.csv                     2020-2025, real win and place BSP
-  sp    data/historical/melbourne_cup_<year>.csv    nine years of real bookmaker SP
+  sp    data/historical/melbourne_cup_<year>.csv    bookmaker SP; used for 2012-2015 and 2017
   board data/raceday/melbourne_cup_2026_raceday.csv 2026 race-morning board
+
+Corrected 2026-12-01: the sp line said "nine years of real bookmaker SP". Nine historical files
+have a complete odds column (2012-2015, 2017, 2020-2023), but 2021-2023 were written by the
+legacy create_data_from_format.py, whose own docstring calls those fields made up, and 2023 is
+rejected by mapping_is_sound(). 2020-2022 are superseded by BSP. Only 2012-2015 and 2017 are
+used, so only those five years are relied on as a real book.
 
 The `odds` column in data/historical/ was previously assumed synthetic. It is not: Prince Of
 Penzance 2015 prices at $101, Fiorente 2013 at $7, Rekindling 2017 at $15, and per-year overrounds

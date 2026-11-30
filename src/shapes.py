@@ -7,8 +7,12 @@ stakes exactly $100 so returns are directly comparable.
 Beyond the contiguous equal-stake rank bands src/strategies.py already tests, this adds:
   each-way  half win / half place on the same runners - never tested here before, and the only
             leg that collected in 2026
-  dutch     stake proportional to 1/price, so every runner in the band returns the same amount
-            rather than every runner costing the same
+  dutch     stake proportional to 1/(win price). On a win shape every runner in the band then
+            returns the same amount, rather than every runner costing the same. Place and
+            each-way legs are weighted by the same WIN prices, so their returns are NOT
+            equalised (place prices are much flatter than win prices).
+            Corrected 2026-12-01: this said every dutch band returns the same amount, which
+            only holds for win shapes.
 """
 
 from typing import Iterable, List, NamedTuple, Tuple
@@ -39,7 +43,8 @@ class Shape(NamedTuple):
 
 
 def _stakes(shape: Shape, prices: np.ndarray) -> np.ndarray:
-    """Per-runner stakes summing to $100."""
+    """Per-runner stakes summing to $100. `prices` are win prices (bsp) for every bet kind, so
+    dutch equalises the return of win bets only."""
     if shape.staking == "dutch":
         w = 1.0 / prices
         return STAKE * w / w.sum()

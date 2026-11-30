@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from src.shapes import STAKE, Shape, all_shapes, materialise
+from src.strategies import SCENARIOS, _prices
 
 
 def frame(n=23):
@@ -47,6 +48,40 @@ def test_dutch_staking_equalises_the_return():
     prices = f.sort_values("bsp")["bsp"].to_numpy()
     payouts = [stake * prices[ranks[0]] for _, ranks, stake in bets]
     assert np.allclose(payouts, payouts[0])
+
+
+def priced_frame(n=23):
+    """frame() plus a place market flatter than the win market, as real place markets are."""
+    f = frame(n)
+    f["place_bsp"] = 1.0 + (f["bsp"] - 1.0) / 4.0
+    return f
+
+
+def settled_payouts(bets, f, scenario):
+    """What each bet pays if its runner collects, at the prices settle() actually uses."""
+    g = f.sort_values("bsp", kind="stable").reset_index(drop=True)
+    _, win_price, place_price = _prices(g, SCENARIOS[scenario])
+    price = {"win": win_price, "place": place_price}
+    return np.array([stake * price[kind][ranks[0]] for kind, ranks, stake in bets])
+
+
+@pytest.mark.parametrize("scenario", list(SCENARIOS))
+def test_dutch_win_equalises_the_settled_return(scenario):
+    bets = materialise(Shape("win", 4, 11, "dutch"), priced_frame())
+    payouts = settled_payouts(bets, priced_frame(), scenario)
+    assert np.allclose(payouts, payouts[0])
+
+
+@pytest.mark.parametrize("kind", ["place", "ew"])
+def test_dutch_place_legs_are_weighted_by_win_price_and_do_not_equalise(kind):
+    """Documents src/shapes.py: dutch always weights by 1/bsp (win), so place returns differ."""
+    f = priced_frame()
+    bets = [b for b in materialise(Shape(kind, 6, 11, "dutch"), f) if b[0] == "place"]
+    bsp = f.sort_values("bsp")["bsp"].to_numpy()
+    stake_x_win_price = [stake * bsp[ranks[0]] for _, ranks, stake in bets]
+    assert np.allclose(stake_x_win_price, stake_x_win_price[0])
+    payouts = settled_payouts(bets, f, "exchange")
+    assert not np.allclose(payouts, payouts[0])
 
 
 def test_equal_staking_does_not_equalise_the_return():
