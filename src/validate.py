@@ -24,6 +24,8 @@ def validate_race(df: pd.DataFrame) -> List[str]:
         problems.append("duplicate horse_number")
     if (~df["barrier"].between(1, MAX_FIELD)).any():
         problems.append("barrier outside 1-24")
+    if df["barrier"].duplicated().any():
+        problems.append("duplicate barrier")
     if (~df["weight"].between(45, 65)).any():
         problems.append("weight outside 45-65kg")
 
@@ -60,6 +62,10 @@ def compare_to_verified(existing: pd.DataFrame, verified: pd.DataFrame) -> pd.Da
         if _norm_name(e.loc[num, "horse_name"]) != _norm_name(v.loc[num, "horse_name"]):
             rows.append((year, num, "horse_name", e.loc[num, "horse_name"], v.loc[num, "horse_name"]))
         for field in ("barrier", "weight", "finishing_position"):
-            if abs(float(e.loc[num, field]) - float(v.loc[num, field])) > 1e-6:
+            a, b = float(e.loc[num, field]), float(v.loc[num, field])
+            if pd.isna(a) and pd.isna(b):
+                continue
+            # NaN on one side is a disagreement; abs(NaN - x) > tol is False and would hide it.
+            if pd.isna(a) or pd.isna(b) or abs(a - b) > 1e-6:
                 rows.append((year, num, field, e.loc[num, field], v.loc[num, field]))
     return pd.DataFrame(rows, columns=cols)
