@@ -39,6 +39,7 @@ data/processed/
 !data/historical/*.json
 !data/verified/*.csv
 !data/market/*.csv
+!data/raceday/*.csv
 !predictions/*.csv
 
 # Environment
