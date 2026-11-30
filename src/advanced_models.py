@@ -1,6 +1,10 @@
 """LEGACY: superseded by src/plackett_luce.py + src/evaluate.py (see README). Kept for reference only.
 Advanced ML Models for Melbourne Cup Prediction
 Experiments with different algorithms to optimize for 2025 winners pattern
+
+WARNING: the "best" model is picked by its score on the 2025 result
+(evaluate_on_2025_winners), i.e. tuned on the test set, and the features include
+np.random filler (see src/data_fetch.py). Its scores are not evidence of skill.
 """
 
 import pandas as pd

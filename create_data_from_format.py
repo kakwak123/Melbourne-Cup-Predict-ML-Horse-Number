@@ -1,4 +1,10 @@
-"""
+"""LEGACY / FAKE DATA: do not use for training or evaluation (see README and docs/verification_report.md).
+
+The 2021-2023 "results" pasted below are made-up race fields (e.g. 2023 lists runners that
+did not start and margins in even 0.5-length steps), and age, wins, places and recent race
+times are filled with np.random. This script wrote data/historical/melbourne_cup_2021-2023.csv.
+Real results are in data/verified/.
+
 Script to create sample data from Melbourne Cup results format.
 
 Handles data in the format:

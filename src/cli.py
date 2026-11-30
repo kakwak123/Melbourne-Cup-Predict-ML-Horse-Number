@@ -193,13 +193,12 @@ Examples:
         if not models_exist:
             print("Warning: Trained models not found.")
             print("Please train models first by running: python src/train_models.py")
-            print("\nProceeding with mock data generation for demonstration...")
-            
+            print("\nLoading the lineup only (a mock lineup if no --input is given); no predictions are made.")
+
             # Load input data
             input_data = load_input_data(args.input, args.year)
             print(f"\nLoaded {len(input_data)} horses for year {args.year}")
-            print("\nNote: To make actual predictions, please train the models first.")
-            print("The system will generate mock predictions for demonstration purposes.")
+            print("\nNote: no predictions were made. Train the models first to get predictions.")
             
             # Save input data for reference
             if args.input is None:

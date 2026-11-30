@@ -1,4 +1,12 @@
-"""
+"""LEGACY: superseded by src/plackett_luce.py + src/evaluate.py (see README). Kept for reference only.
+
+FAKE DATA WARNING: the "mock" generator below fills age, weight, barrier, wins, places,
+recent race times, odds and finishing positions with np.random, and the legacy parsers
+(process_raw_data.py, parse_2025_data.py, create_data_from_format.py) fill age, wins,
+places and recent race times with np.random too. Comments below that say what "winners"
+had (faster times, more places, age 4-7) describe that random filler or were tuned to
+the 2025 result; they are not findings from real data.
+
 Data collection, cleaning, and preprocessing module for Melbourne Cup predictions.
 
 This module handles:
@@ -322,7 +330,7 @@ class DataPreprocessor:
                 df[col] = pd.to_numeric(df[col], errors='coerce')
                 df[col].fillna(df[col].median(), inplace=True)
         
-        # Age-based features - winners tend to be 4-7 years old (mature but not too old)
+        # Age-based features (legacy parsers fill age with np.random, so this is not a real pattern)
         if 'age' in df.columns:
             df['age'] = pd.to_numeric(df['age'], errors='coerce')
             # Age sweet spot - prefer 4-7 year olds (where winners were)
@@ -356,7 +364,7 @@ class DataPreprocessor:
                 if df[col].isna().any():
                     df[col].fillna(df[col].median(), inplace=True)
         
-        # Recent race times analysis - winners had faster times
+        # Recent race times (np.random filler in the legacy parsers; not real form data)
         if 'recent_race_times' in df.columns:
             # Parse if string or already parsed
             if isinstance(df['recent_race_times'].iloc[0], str):
@@ -381,7 +389,7 @@ class DataPreprocessor:
             df['time_consistency'] = 1.0
             df['speed_rank'] = 12.5
         
-        # Places feature - winners had MORE places (consistent finishers!)
+        # Places feature (np.random filler in the legacy parsers; not real career data)
         if 'places' in df.columns:
             df['places'] = pd.to_numeric(df['places'], errors='coerce')
             # Places indicate consistency - more places = better chance
@@ -462,13 +470,13 @@ class DataPreprocessor:
             'light_horse_boost',       # Light horses (<=54.5kg) get boost regardless of odds
             'weight_normalized',     # Normalized weight
             
-            # Recent race performance - winners were faster!
+            # Recent race times (random filler, see header - no real "winners were faster" finding)
             'avg_recent_time',        # Average recent race time (faster = better) - NEGATIVE correlation
             'best_recent_time',       # Best recent race time (faster = better)
             'time_consistency',       # Consistency in recent times (higher = better)
             'speed_rank',             # Rank by speed (lower = faster = better)
             
-            # Consistency - winners had MORE places!
+            # Places (random filler, see header - no real "winners had more places" finding)
             'places_normalized',      # Normalized places (more places = better)
             'places_rank',            # Rank by places (higher = better)
             
@@ -480,7 +488,7 @@ class DataPreprocessor:
             'odds_weight_synergy',    # Odds × Weight advantage
             'favorite_light_combo',   # Favorites AND light weight
             
-            # Age feature - Winners were 4-7 years old
+            # Age (random filler, see header - no real "winners were 4-7" finding)
             'age_sweet_spot',         # Prefer 4-7 year olds (centered at 5.5)
             
             # Secondary features
