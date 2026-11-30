@@ -1,3 +1,8 @@
+"""LEGACY: analyses the legacy pipeline's 2025 prediction.
+
+Needs results.csv (written by `python src/cli.py`) and data/processed/2025_lineup.csv;
+neither is committed, so the numbers it prints cannot be reproduced from the repository alone.
+"""
 import pandas as pd
 import numpy as np
 
@@ -57,8 +62,10 @@ print(f"  Average Age: {our_top3['age'].mean():.1f}")
 print('\n' + '-'*80)
 print('Key Issues:')
 print('-'*80)
-print('1. Horse 14 (Half Yours) was favorite ($6.5) but ranked 14th by us!')
-print('2. Our top predictions have higher average odds than actual winners')
-print('3. Weight might be more important - winners were lighter (51.5-54.5kg)')
-print('4. Barrier might not be as important as we thought')
+# Computed from results.csv / the lineup rather than printed as fixed text.
+winner = merged[merged['horse_number'] == 14].iloc[0]
+winner_rank = merged[merged['horse_number'] == 14].index[0] + 1
+print(f"1. Horse 14 ({winner['horse_name']}) at ${winner['odds']:.2f} was ranked {winner_rank} by us")
+print(f"2. Average odds: our top 3 ${our_top3['odds'].mean():.2f} vs actual top 3 ${winners['odds'].mean():.2f}")
+print(f"3. Actual top-3 weights: {', '.join(f'{w:.1f}' for w in winners['weight'])}kg")
 

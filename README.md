@@ -7,8 +7,8 @@ Predicts each runner's chance of finishing in the top three of the Melbourne Cup
 - **Data:** `data/verified/` holds Wikipedia-checked results (barrier, weight, finishing order). `data/market/cup_bsp.csv` holds Betfair Starting Prices for the Cups since 2020. The old `data/historical/` CSVs are kept only for the comparison in `docs/verification_report.md`.
 - **Model:** a regularised Plackett-Luce (conditional logit) fitted on the first three finishers of each race, with exact top-3 probabilities.
 - **Benchmark:** the Betfair market's normalised implied probabilities.
-- **Evaluation:** leave-one-year-out, per-race log loss, race-level bootstrap. `docs/evaluation_report.md` gives the verdict: on the 2020-2025 market years the combined model did not beat the market (top-3 log loss +0.380 nats, 95% CI includes 0), and over those six Cups the market could not be told apart from uniform guessing (winner log loss 3.365 vs 3.135, top-3 9.295 vs 9.270, CI for the top-3 difference [-1.521, +1.538]), while the weight/barrier model and the combined model scored worse than uniform on top-3 log loss (9.583 and 9.675 vs 9.270). The fixed rule therefore uses market-only probabilities, so predictions carry no information beyond the odds supplied. Nothing here shows a betting edge.
-- **Frozen predictions:** `predictions/` holds predictions committed and tagged before a race (the folder is created when the first prediction is frozen).
+- **Evaluation:** leave-one-year-out, per-race log loss, race-level bootstrap. `docs/evaluation_report.md` gives the verdict: on the 2020-2025 market years the combined model did not beat the market (top-3 log loss +0.408 nats, 95% CI includes 0), and over those six Cups the market could not be told apart from uniform guessing (winner log loss 3.365 vs 3.135, top-3 9.295 vs 9.270, CI for the top-3 difference [-1.521, +1.538]), while the weight/barrier model and the combined model scored worse than uniform on top-3 log loss (9.619 and 9.703 vs 9.270). The fixed rule therefore uses market-only probabilities, so predictions carry no information beyond the odds supplied. Nothing here shows a betting edge.
+- **Predictions:** `predictions/` holds hand-written betting cards. No model prediction has been frozen: there is no committed `predictions/2026_melbourne_cup.csv` and no `freeze-2026-cup` tag, so the 2026 Cup was not a clean out-of-sample test of the model. `python -m src.predict_cup` writes that CSV locally; a frozen prediction only counts if it is committed and tagged before the race.
 
 ### Commands
 
@@ -23,11 +23,13 @@ Run all commands from the repository root. `data/processed/` is gitignored, so t
 
 ## Legacy (do not use for decisions)
 
-`src/train_models.py`, `src/predict.py`, `src/advanced_models.py`, `src/predict_advanced.py` and `src/cli.py` are the original XGBoost / LSTM / logistic pipeline. They were trained on partly synthetic data, scored finishing position instead of each race's field, and were tuned toward the 2025 result. The legacy model ranked the 2025 winner, Half Yours, 14th (see `analyze_failure.py`), and its held-out top-3 accuracy was 0.0 (`models/evaluation_results.json`). They are kept for reference only.
+`src/train_models.py`, `src/predict.py`, `src/advanced_models.py`, `src/predict_advanced.py`, `src/cli.py` and `src/data_fetch.py` are the original pipeline. It began as an XGBoost + LSTM ensemble; that code was removed in commit 7896d55 (November 2025), and what is left is a logistic-regression top-3 classifier (`train_models.py`) plus logistic / random-forest / gradient-boosting experiments (`advanced_models.py`). They were trained on partly synthetic data, scored finishing position instead of each race's field, and were tuned toward the 2025 result (`advanced_models.py` picks its "best" model by its score on the 2025 winners).
+
+Fake or random data in the legacy layer: `create_data_from_format.py` wrote made-up 2021-2023 fields into `data/historical/` (the 2023 file lists runners that did not start and margins in even 0.5-length steps), and `process_raw_data.py`, `parse_2025_data.py` and the mock generator in `src/data_fetch.py` fill age, wins, places and recent race times with `np.random`. No pattern found in those columns is real. How the legacy model did on 2025 cannot be checked from this repository: `analyze_failure.py` needs `results.csv` and `data/processed/2025_lineup.csv`, and the training metrics were written to `models/evaluation_results.json`, all of which are gitignored and not committed. They are kept for reference only.
 
 ## Legacy pipeline reference
 
-Everything below describes the legacy pipeline (mock data, XGBoost/LSTM, MAE/RMSE) and is not used for current predictions. Use the commands in "Current pipeline" above.
+Everything below describes the legacy pipeline (mock data, logistic regression, MAE/RMSE; the XGBoost/LSTM parts it mentions no longer exist) and is not used for current predictions. Use the commands in "Current pipeline" above.
 
 ## Project Structure
 
@@ -102,9 +104,8 @@ python src/train_models.py
 This will:
 
 - Load and preprocess historical data
-- Train XGBoost regression model with hyperparameter tuning
-- Train LSTM neural network for temporal patterns
-- Evaluate both models and save them to `models/` directory
+- Train a logistic-regression top-3 classifier with a grid search (the XGBoost and LSTM models were removed in 7896d55)
+- Evaluate it and save it to the `models/` directory
 
 ### Making Predictions
 
