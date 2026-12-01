@@ -4,7 +4,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from scripts.walk_forward import sel_hit_rate, sel_mean, sel_median, summarise_wf, walk_forward
+from scripts.walk_forward import (scrutiny_lines, sel_hit_rate, sel_mean, sel_median, summarise_wf,
+                                  walk_forward)
+from src.shapes import Shape
 
 SELECTORS = [sel_mean, sel_median, sel_hit_rate]
 
@@ -61,3 +63,38 @@ def test_summarise_reports_median_and_hit_rate_not_just_mean():
                        "returned": [0.0, 0.0, 0.0, 0.0, 5000.0]})
     s = summarise_wf(wf)
     assert s["mean"] > 100 and s["median"] == 0.0 and s["hit_rate"] == pytest.approx(0.2)
+
+
+def sig_for(target, p_pre, p_corr):
+    return {"label": target.label(), "null_mean": 88.0, "p_pre_specified": p_pre,
+            "p_corrected": p_corr, "family_size": 85}
+
+
+MID = Shape("win", 4, 11, "dutch")
+
+
+def test_verdict_follows_the_p_values():
+    """The scrutiny heading and the 'no demonstrated edge' verdict must move with the numbers."""
+    weak = "\n".join(scrutiny_lines(sig_for(MID, 0.091, 0.899), MID, 1917))
+    assert "Does it survive scrutiny? Only partly." in weak
+    assert "No bet in this study is a demonstrated edge" in weak
+    assert "It does not survive that correction." in weak
+
+    none = "\n".join(scrutiny_lines(sig_for(MID, 0.40, 0.95), MID, 1917))
+    assert "Does it survive scrutiny? No." in none
+
+    strong = "\n".join(scrutiny_lines(sig_for(MID, 0.004, 0.02), MID, 1917))
+    assert "Does it survive scrutiny? Yes, on this test." in strong
+    assert "It survives that correction." in strong
+    assert "No bet in this study is a demonstrated edge" not in strong
+    assert "only conclusion the data supports" not in strong
+
+
+@pytest.mark.parametrize("target", [Shape("win", 4, 11, "equal"), Shape("place", 4, 11, "dutch"),
+                                    Shape("win", 1, 6, "dutch"), Shape("win", 10, 20, "dutch")])
+def test_favourite_longshot_rationale_only_for_a_dutched_mid_market_win_band(target):
+    mid = "\n".join(scrutiny_lines(sig_for(MID, 0.09, 0.9), MID, 1917))
+    assert "Dutching the mid-market" in mid
+    other = "\n".join(scrutiny_lines(sig_for(target, 0.09, 0.9), target, 1917))
+    assert "Dutching the mid-market" not in other
+    assert "favourite-longshot bias does not explain it" in other

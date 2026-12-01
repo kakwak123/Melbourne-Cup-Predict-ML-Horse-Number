@@ -5,6 +5,9 @@ did not start and margins in even 0.5-length steps), and age, wins, places and r
 times are filled with np.random. This script wrote data/historical/melbourne_cup_2021-2023.csv.
 Real results are in data/verified/.
 
+Corrected 2026-12-02: only the 2023 file in data/historical/ is still this script's output.
+2021 and 2022 were overwritten by process_raw_data.py in commit ad20f60 ("Clean data").
+
 Script to create sample data from Melbourne Cup results format.
 
 Handles data in the format:

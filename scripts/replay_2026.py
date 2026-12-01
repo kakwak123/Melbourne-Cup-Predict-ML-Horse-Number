@@ -200,6 +200,7 @@ def verdict_lines(frame: pd.DataFrame) -> List[str]:
     """The two answers, computed rather than asserted: did anything published pay, and does
     anything the sweep found survive contact with the other six Cups?"""
     out, held_count, won_count, swept = [], {}, {}, 0
+    held_shapes: Dict[str, List[Shape]] = {}
     for scenario in SCENARIOS:
         named = replay_named(frame)
         named = named[named["scenario"] == scenario]
@@ -222,6 +223,9 @@ def verdict_lines(frame: pd.DataFrame) -> List[str]:
             held = surv[surv["roi_20_25_pct"] > 0]
         else:
             held = pd.DataFrame()
+        # survival() keeps won's order, so the mask maps straight back to the shapes.
+        held_shapes[scenario] = ([s for s, keep in zip(won, surv["roi_20_25_pct"] > 0) if keep]
+                                 if len(surv) else [])
         held_count[scenario] = len(held)
         won_count[scenario] = len(won)
         swept = len(sw)
@@ -247,9 +251,7 @@ def verdict_lines(frame: pd.DataFrame) -> List[str]:
         f"({won_count.get('exchange', 0)} exchange, {won_count.get('bookmaker', 0)} bookmaker) "
         "were re-scored against the six earlier Cups. Re-scoring that many shapes, some clear 0% "
         "by chance; a positive ROI here is a multiple-comparisons artefact, not evidence.",
-        "- Most survivors are wide place spreads. `_prices()` normalises place probabilities to "
-        "sum to exactly 3, so a broad place spread is near-fair by construction and lands within "
-        "a few percent of break-even either way. That is arithmetic, not an edge.",
+        survivor_mix_line(held_shapes),
         f"- The exchange scenario applies only a 2% margin. Real betting happens at the bookmaker "
         f"column, where survivors drop from {held_count.get('exchange', 0)} to "
         f"{held_count.get('bookmaker', 0)}.",
@@ -259,6 +261,32 @@ def verdict_lines(frame: pd.DataFrame) -> List[str]:
         *selected_card_lines(frame),
     ]
     return out
+
+
+def survivor_mix_line(held_shapes: Dict[str, List[Shape]]) -> str:
+    """What the survivors are, counted from the replay rather than asserted.
+
+    Corrected 2026-12-02: this bullet used to be the fixed sentence "Most survivors are wide
+    place spreads", which was true on the data but never computed."""
+    parts, n_place, n_all, widths = [], 0, 0, []
+    for scenario in SCENARIOS:
+        shapes = held_shapes.get(scenario, [])
+        place = [s for s in shapes if s[0] == "place"]
+        n_place += len(place)
+        n_all += len(shapes)
+        widths += [hi - lo + 1 for _, lo, hi in place]
+        parts.append(f"{len(place)} of {len(shapes)} {scenario}")
+    mix = ", ".join(parts)
+    if n_all == 0:
+        return "- No shape survived in either scenario."
+    if n_place * 2 <= n_all:
+        return (f"- Place spreads are {mix} survivors, not the majority, so the survivors are not "
+                "explained by place-price arithmetic alone.")
+    median_width = float(np.median(widths))
+    return (f"- Most survivors are place spreads ({mix}; median width {median_width:g} horses). "
+            "`_prices()` normalises place probabilities to sum to exactly 3, so a broad place "
+            "spread is near-fair by construction and lands within a few percent of break-even "
+            "either way. That is arithmetic, not an edge.")
 
 
 def selected_card_lines(frame: pd.DataFrame) -> List[str]:

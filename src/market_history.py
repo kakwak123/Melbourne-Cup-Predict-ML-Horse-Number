@@ -15,6 +15,12 @@ legacy create_data_from_format.py, whose own docstring calls those fields made u
 rejected by mapping_is_sound(). 2020-2022 are superseded by BSP. Only 2012-2015 and 2017 are
 used, so only those five years are relied on as a real book.
 
+Corrected 2026-12-02: the note above repeated create_data_from_format.py's docstring. Only the
+2023 file is still that script's output (it alone has its margin/penalty columns). The "Clean
+data" commit (ad20f60) overwrote 2021 and 2022 with process_raw_data.py output, which has real
+fields and no margin/penalty columns. Age, wins, places and recent race times there are still
+np.random filler. None of this changes a result: 2021-2022 are superseded by BSP either way.
+
 The `odds` column in data/historical/ was previously assumed synthetic. It is not: Prince Of
 Penzance 2015 prices at $101, Fiorente 2013 at $7, Rekindling 2017 at $15, and per-year overrounds
 fall between 1.08 and 1.18 — a real book. Only that column is taken from historical/. Finishing
