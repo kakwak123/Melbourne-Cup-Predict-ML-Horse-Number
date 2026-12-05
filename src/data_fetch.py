@@ -16,6 +16,7 @@ This module handles:
 - Data persistence
 """
 
+import ast
 import os
 import pandas as pd
 import numpy as np
@@ -258,10 +259,10 @@ class DataPreprocessor:
         
         # Parse recent_race_times if it's a string
         if 'recent_race_times' in df.columns:
-            if df['recent_race_times'].dtype == 'object':
-                df['recent_race_times'] = df['recent_race_times'].apply(
-                    lambda x: json.loads(x) if isinstance(x, str) else x
-                )
+            # No dtype gate: pandas 3 reads text columns as "str", not object.
+            df['recent_race_times'] = df['recent_race_times'].apply(
+                lambda x: json.loads(x) if isinstance(x, str) else x
+            )
         
         # Odds-based feature engineering
         if 'odds' in df.columns:
@@ -270,11 +271,11 @@ class DataPreprocessor:
             # Convert odds to implied probability (probability of winning)
             # Odds format: $8.00 means 8:1, so probability = 1/(odds+1)
             df['odds_probability'] = 1.0 / (df['odds'] + 1.0)
-            df['odds_probability'].fillna(df['odds_probability'].median(), inplace=True)
+            df['odds_probability'] = df['odds_probability'].fillna(df['odds_probability'].median())
             
             # Log odds (often more predictive)
             df['log_odds'] = np.log(df['odds'] + 1.0)
-            df['log_odds'].fillna(df['log_odds'].median(), inplace=True)
+            df['log_odds'] = df['log_odds'].fillna(df['log_odds'].median())
             
             # Odds rank (lower odds = higher rank = better horse)
             df['odds_rank'] = df['odds'].rank(ascending=True)
@@ -328,7 +329,7 @@ class DataPreprocessor:
         for col in numerical_cols:
             if col in df.columns:
                 df[col] = pd.to_numeric(df[col], errors='coerce')
-                df[col].fillna(df[col].median(), inplace=True)
+                df[col] = df[col].fillna(df[col].median())
         
         # Age-based features (legacy parsers fill age with np.random, so this is not a real pattern)
         if 'age' in df.columns:
@@ -362,13 +363,13 @@ class DataPreprocessor:
             if col in df.columns:
                 df[col] = pd.to_numeric(df[col], errors='coerce')
                 if df[col].isna().any():
-                    df[col].fillna(df[col].median(), inplace=True)
+                    df[col] = df[col].fillna(df[col].median())
         
         # Recent race times (np.random filler in the legacy parsers; not real form data)
         if 'recent_race_times' in df.columns:
             # Parse if string or already parsed
             if isinstance(df['recent_race_times'].iloc[0], str):
-                df['recent_race_times'] = df['recent_race_times'].apply(eval)
+                df['recent_race_times'] = df['recent_race_times'].apply(ast.literal_eval)
             
             # Average recent race time (faster is better)
             df['avg_recent_time'] = df['recent_race_times'].apply(
