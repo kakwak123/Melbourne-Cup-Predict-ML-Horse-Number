@@ -287,6 +287,87 @@ def analyse(frame: pd.DataFrame, scenario: str, shapes: List[Shape]) -> Dict:
             "hindsight_label": hindsight.idxmax(), "hindsight_mean": float(hindsight.max())}
 
 
+# A win band counts as "mid-market" when it leaves out both the favourite and the long tail. Only
+# such a band is what the favourite-longshot bias argument predicts should do least badly.
+MID_MARKET_MAX_RANK = 15
+
+
+def is_mid_market_dutch(target: Shape) -> bool:
+    return (target.kind == "win" and target.staking == "dutch"
+            and target.lo >= 2 and target.hi <= MID_MARKET_MAX_RANK)
+
+
+def scrutiny_lines(sig: Dict, target: Shape, n_searched: int) -> List[str]:
+    """The scrutiny heading and the verdict, driven by the computed p-values and the shape.
+
+    Corrected 2026-12-02: the heading ("Only partly."), the "no demonstrated edge" verdict and the
+    favourite-longshot rationale for "dutching the mid-market" used to be fixed prose. They were
+    true for the data in docs/2027_recommendation.md, but would not have changed if the numbers or
+    the nominated shape did. They now follow sig and target."""
+    p_pre, p_corr = sig["p_pre_specified"], sig["p_corrected"]
+    survives = p_corr < 0.05
+    if survives:
+        heading = "Yes, on this test."
+    elif p_pre < 0.10:
+        heading = "Only partly."
+    else:
+        heading = "No."
+    pre_note = ("significant at the 5% level" if p_pre < 0.05
+                else "suggestive, short of significant" if p_pre < 0.10
+                else "not significant")
+    corr_note = ("It survives that correction." if survives
+                 else "It does not survive that correction.")
+    out = [
+        f"### Does it survive scrutiny? {heading}",
+        "",
+        f"- Against a market-calibrated null - prices fair, finishing order redrawn from the "
+        f"market's own probabilities - a shape like this returns **${sig['null_mean']:.2f}**. "
+        "That is the bookmaker margin, which is the sanity check that the null is built right.",
+        f"- Had this shape been named in advance, its record would carry "
+        f"**p = {p_pre:.3f}**: {pre_note}.",
+        f"- It was not named in advance. It is the best of {n_searched} shapes searched. "
+        f"The correction compares it only with the best the null throws up among "
+        f"{sig['family_size']} similar shapes (same kind and staking, width within 2), not all "
+        f"{n_searched}, so it is a lenient correction: "
+        f"**p = {p_corr:.3f}**. {corr_note}",
+        "",
+        "### The verdict",
+        "",
+    ]
+    if survives:
+        out += ["**This shape survives the lenient correction, but the correction covers only "
+                f"{sig['family_size']} of the {n_searched} shapes searched, and twelve Cups is a "
+                "small sample. Treat it as a candidate edge to confirm, not one to size up.**", ""]
+    else:
+        out += ["**No bet in this study is a demonstrated edge, and none should be sized as one.** "
+                "Twelve Cups is double the old sample and the honest answer did not change.", ""]
+    if is_mid_market_dutch(target):
+        out += ["What has changed is that there is now a defensible *least-bad* choice with a "
+                "reason behind it. Dutching the mid-market is not a pattern plucked from noise: the "
+                "favourite-longshot bias is among the best-documented inefficiencies in racing, and "
+                "it predicts precisely this shape - prices at both extremes are overbet, the middle "
+                "is not. The 12-Cup record is consistent with it, and the two losing categories are "
+                "exactly the ones the theory expects to lose: a favourite wins, or a roughie does.",
+                ""]
+    else:
+        out += [f"**{sig['label']}** is not a dutched win band that leaves out both the favourite "
+                "and the long tail, so the favourite-longshot bias does not explain it. There is "
+                "no theory here behind the shape, only its record.", ""]
+    out += [f"So treat **{sig['label']}** as a hypothesis to pre-register and test on 2027 "
+            "onward, not as a proven edge. Pre-registering it is what would make a positive "
+            "result next year actually mean something - that is the one thing this repo has "
+            "never been able to do.",
+            ""]
+    if survives:
+        out += ["If you bet the Cup next year, keep the stake to what you are content to lose "
+                "until a pre-registered year confirms it."]
+    else:
+        out += ["If you bet the Cup next year, bet what you are content to spend on the "
+                "afternoon. On this evidence that is not a hedge; it is the only conclusion the "
+                "data supports."]
+    return out
+
+
 def build_report(frame: pd.DataFrame, results: List[Dict]) -> str:
     summary = source_summary(frame)
     parts = [
@@ -341,8 +422,6 @@ def build_report(frame: pd.DataFrame, results: List[Dict]) -> str:
                       f"walk-forward reality ${s['mean']:.2f}, median ${s['median']:.2f}).", ""]
 
     book = results[-1]
-    best_name, best = max(book["selectors"].items(),
-                          key=lambda kv: (kv[1]["median"], kv[1]["hit_rate"], kv[1]["mean"]))
     sig = book["significance"]
     series = book["matrix"].loc[sig["label"]]      # the headline candidate, not a loop leftover
     target = next(sh for sh in all_shapes() if sh.label() == sig["label"])
@@ -353,11 +432,6 @@ def build_report(frame: pd.DataFrame, results: List[Dict]) -> str:
                         "place returns")
     else:
         staking_note = "with equal stakes"
-    pre_note = ("significant at the 5% level" if sig["p_pre_specified"] < 0.05
-                else "suggestive, short of significant" if sig["p_pre_specified"] < 0.10
-                else "not significant")
-    corr_note = ("It survives that correction." if sig["p_corrected"] < 0.05
-                 else "It does not survive that correction.")
     rows = []
     for name, s_ in book["selectors"].items():
         row = book["matrix"].loc[s_["pick_2027"]]
@@ -385,37 +459,7 @@ def build_report(frame: pd.DataFrame, results: List[Dict]) -> str:
         f"**${sig['observed']:.2f}** per $100, with a median of **${series.median():.2f}**, and "
         f"paid more than the stake in **{int((series > STAKE).sum())} of 12**.",
         "",
-        "### Does it survive scrutiny? Only partly.",
-        "",
-        f"- Against a market-calibrated null - prices fair, finishing order redrawn from the "
-        f"market's own probabilities - a shape like this returns **${sig['null_mean']:.2f}**. "
-        "That is the bookmaker margin, which is the sanity check that the null is built right.",
-        f"- Had this shape been named in advance, its record would carry "
-        f"**p = {sig['p_pre_specified']:.3f}**: {pre_note}.",
-        f"- It was not named in advance. It is the best of {len(book['matrix'])} shapes searched. "
-        f"The correction compares it only with the best the null throws up among "
-        f"{sig['family_size']} similar shapes (same kind and staking, width within 2), not all "
-        f"{len(book['matrix'])}, so it is a lenient correction: "
-        f"**p = {sig['p_corrected']:.3f}**. {corr_note}",
-        "",
-        "### The verdict",
-        "",
-        "**No bet in this study is a demonstrated edge, and none should be sized as one.** "
-        "Twelve Cups is double the old sample and the honest answer did not change.",
-        "",
-        "What has changed is that there is now a defensible *least-bad* choice with a reason "
-        "behind it. Dutching the mid-market is not a pattern plucked from noise: the "
-        "favourite-longshot bias is among the best-documented inefficiencies in racing, and it "
-        "predicts precisely this shape - prices at both extremes are overbet, the middle is not. "
-        f"The 12-Cup record is consistent with it, and the two losing categories are exactly the "
-        "ones the theory expects to lose: a favourite wins, or a roughie does.",
-        "",
-        f"So treat **{sig['label']}** as a hypothesis to pre-register and test on 2027 onward, "
-        "not as a proven edge. Pre-registering it is what would make a positive result next year "
-        "actually mean something - that is the one thing this repo has never been able to do.",
-        "",
-        "If you bet the Cup next year, bet what you are content to spend on the afternoon. On "
-        "this evidence that is not a hedge; it is the only conclusion the data supports.",
+        *scrutiny_lines(sig, target, len(book["matrix"])),
         "",
         "## Provenance",
         "",

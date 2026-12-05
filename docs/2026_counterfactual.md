@@ -26,7 +26,7 @@ Read the second clause carefully before treating any survivor as a strategy.
 
 - Survivors were chosen *because* they won in 2026, so their 2026 leg is in-sample by construction and any 7-Cup ROI quoting it is inflated.
 - 663 shapes were searched on 2026, and only the ones that beat $100 there (152 exchange, 105 bookmaker) were re-scored against the six earlier Cups. Re-scoring that many shapes, some clear 0% by chance; a positive ROI here is a multiple-comparisons artefact, not evidence.
-- Most survivors are wide place spreads. `_prices()` normalises place probabilities to sum to exactly 3, so a broad place spread is near-fair by construction and lands within a few percent of break-even either way. That is arithmetic, not an edge.
+- Most survivors are place spreads (88 of 93 exchange, 12 of 14 bookmaker; median width 10.5 horses). `_prices()` normalises place probabilities to sum to exactly 3, so a broad place spread is near-fair by construction and lands within a few percent of break-even either way. That is arithmetic, not an edge.
 - The exchange scenario applies only a 2% margin. Real betting happens at the bookmaker column, where survivors drop from 93 to 14.
 
 Nothing here is an edge, and the repo's standing conclusion is unchanged.
