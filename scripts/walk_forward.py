@@ -303,7 +303,10 @@ def scrutiny_lines(sig: Dict, target: Shape, n_searched: int) -> List[str]:
     Corrected 2026-12-02: the heading ("Only partly."), the "no demonstrated edge" verdict and the
     favourite-longshot rationale for "dutching the mid-market" used to be fixed prose. They were
     true for the data in docs/2027_recommendation.md, but would not have changed if the numbers or
-    the nominated shape did. They now follow sig and target."""
+    the nominated shape did. They now follow sig and target.
+
+    Corrected 2026-12-07: "The 12-Cup record is consistent with it" was still printed whatever the
+    record was. It is now printed only when the shape returned more than the null."""
     p_pre, p_corr = sig["p_pre_specified"], sig["p_corrected"]
     survives = p_corr < 0.05
     if survives:
@@ -341,7 +344,7 @@ def scrutiny_lines(sig: Dict, target: Shape, n_searched: int) -> List[str]:
     else:
         out += ["**No bet in this study is a demonstrated edge, and none should be sized as one.** "
                 "Twelve Cups is double the old sample and the honest answer did not change.", ""]
-    if is_mid_market_dutch(target):
+    if is_mid_market_dutch(target) and sig["observed"] > sig["null_mean"]:
         out += ["What has changed is that there is now a defensible *least-bad* choice with a "
                 "reason behind it. Dutching the mid-market is not a pattern plucked from noise: the "
                 "favourite-longshot bias is among the best-documented inefficiencies in racing, and "
@@ -349,6 +352,11 @@ def scrutiny_lines(sig: Dict, target: Shape, n_searched: int) -> List[str]:
                 "is not. The 12-Cup record is consistent with it, and the two losing categories are "
                 "exactly the ones the theory expects to lose: a favourite wins, or a roughie does.",
                 ""]
+    elif is_mid_market_dutch(target):
+        out += ["The favourite-longshot bias predicts that dutching the mid-market should do "
+                "least badly, but the 12-Cup record does not bear it out: this shape returned "
+                f"**${sig['observed']:.2f}** per $100 against the null's "
+                f"**${sig['null_mean']:.2f}**.", ""]
     else:
         out += [f"**{sig['label']}** is not a dutched win band that leaves out both the favourite "
                 "and the long tail, so the favourite-longshot bias does not explain it. There is "
