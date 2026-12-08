@@ -65,9 +65,9 @@ def test_summarise_reports_median_and_hit_rate_not_just_mean():
     assert s["mean"] > 100 and s["median"] == 0.0 and s["hit_rate"] == pytest.approx(0.2)
 
 
-def sig_for(target, p_pre, p_corr):
-    return {"label": target.label(), "null_mean": 88.0, "p_pre_specified": p_pre,
-            "p_corrected": p_corr, "family_size": 85}
+def sig_for(target, p_pre, p_corr, observed=125.76):
+    return {"label": target.label(), "observed": observed, "null_mean": 88.0,
+            "p_pre_specified": p_pre, "p_corrected": p_corr, "family_size": 85}
 
 
 MID = Shape("win", 4, 11, "dutch")
@@ -98,3 +98,12 @@ def test_favourite_longshot_rationale_only_for_a_dutched_mid_market_win_band(tar
     other = "\n".join(scrutiny_lines(sig_for(target, 0.09, 0.9), target, 1917))
     assert "Dutching the mid-market" not in other
     assert "favourite-longshot bias does not explain it" in other
+
+
+def test_record_is_only_called_consistent_with_the_theory_when_it_beats_the_null():
+    """Added 2026-12-07 (AGY audit): the favourite-longshot paragraph must follow the record too."""
+    beat = "\n".join(scrutiny_lines(sig_for(MID, 0.091, 0.899, observed=125.76), MID, 1917))
+    assert "The 12-Cup record is consistent with it" in beat
+    lost = "\n".join(scrutiny_lines(sig_for(MID, 0.40, 0.95, observed=70.0), MID, 1917))
+    assert "consistent with it" not in lost
+    assert "does not bear it out" in lost and "$70.00" in lost
